@@ -6,7 +6,7 @@ import type { OCRRequest, OCRResponse } from "@mistralai/mistralai/models/compon
 import { MistralError } from "@mistralai/mistralai/models/errors";
 import { getDocument, InvalidPDFException, PasswordException } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { mapWithConcurrency } from "./concurrency";
-import { DEFAULT_RETRY, withRetry, type RetryOptions } from "./retry";
+import { AuthError, DEFAULT_RETRY, withRetry, type RetryOptions } from "./retry";
 
 export const OCR_MODEL = "mistral-ocr-latest";
 
@@ -39,9 +39,6 @@ export const DEFAULT_OCR_OPTIONS: Omit<OcrOptions, "client"> = {
   retry: DEFAULT_RETRY,
 };
 
-// The API key was refused: every file would fail the same way, so the whole run stops.
-export class OcrAuthError extends Error {}
-
 export function createMistralClient(): Mistral {
   const apiKey = process.env.MISTRAL_API_KEY;
   if (!apiKey) throw new Error("MISTRAL_API_KEY is not set. Copy .env.example to .env and add your key.");
@@ -60,7 +57,7 @@ export async function ocrPdf(filePath: string, overrides: Partial<OcrOptions> = 
   try {
     result = await processFile(filePath, file, options);
   } catch (error) {
-    if (error instanceof OcrAuthError) throw error;
+    if (error instanceof AuthError) throw error; // refused key: the caller stops the run
     result = failed(file, "api_error", `Unexpected error: ${errorMessage(error)}`);
   }
 
@@ -166,13 +163,11 @@ async function callOcr(bytes: Buffer, file: string, options: OcrOptions): Promis
 
 // Turns an error that survived the retries into a result (or a run-stopping error).
 function apiFailure(error: unknown, file: string): OcrResult {
+  if (error instanceof AuthError) throw error;
   if (!(error instanceof MistralError)) {
     return failed(file, "api_error", `Mistral API call failed: ${errorMessage(error)}`);
   }
   const status = error.statusCode;
-  if (status === 401 || status === 403) {
-    throw new OcrAuthError(`Mistral refused the API key (HTTP ${status}). Check MISTRAL_API_KEY.`);
-  }
   // Heuristic: a 400/422 whose message is about the document means the file itself was rejected.
   if ((status === 400 || status === 422) && /document|pdf|file|corrupt|parse/i.test(error.body)) {
     return failed(file, "unreadable", `Mistral rejected the document: ${shorten(error.body)}`);

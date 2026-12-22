@@ -4,7 +4,8 @@ import { join } from "node:path";
 import type { OCRResponse } from "@mistralai/mistralai/models/components";
 import { MistralError } from "@mistralai/mistralai/models/errors";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { createMistralClient, OcrAuthError, ocrPdf, ocrPdfs, type OcrClient, type OcrOptions } from "./ocr";
+import { createMistralClient, ocrPdf, ocrPdfs, type OcrClient, type OcrOptions } from "./ocr";
+import { AuthError } from "./retry";
 import { makePdf } from "./testing/makePdf";
 
 // ---------- Fixtures ----------
@@ -134,7 +135,7 @@ describe("ocrPdf", () => {
 
   it("aborts on 401 instead of returning a result", async () => {
     const { options } = fakeOptions(httpError(401));
-    await expect(ocrPdf(path("one-page.pdf"), options)).rejects.toThrow(OcrAuthError);
+    await expect(ocrPdf(path("one-page.pdf"), options)).rejects.toThrow(AuthError);
   });
 });
 
@@ -156,7 +157,7 @@ describe("ocrPdfs", () => {
   it("stops the whole run on 401", async () => {
     const { options } = fakeOptions(httpError(401), textPage);
     await expect(ocrPdfs([path("one-page.pdf"), path("two-pages.pdf")], { ...options, concurrency: 1 })).rejects.toThrow(
-      OcrAuthError,
+      AuthError,
     );
   });
 });
