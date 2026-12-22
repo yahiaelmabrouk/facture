@@ -19,10 +19,19 @@ describe("badgeOf", () => {
     ["a missing text field", invoice({ supplierName: missing })],
     ["a missing amount", invoice({ totalTTC: { raw: null, value: null, reason: "Illegible" } })],
     ["an amount read but not parsed", invoice({ totalHT: { raw: "1,234", value: null, reason: "Ambiguous" } })],
-    ["a missing line field", invoice({ lineItems: [{ description: missing, quantity: amount("2"), unitPrice: amount("5") }] })],
+    [
+      "a missing line field",
+      invoice({ lineItems: [{ description: missing, quantity: amount("2"), unitPrice: amount("5"), total: amount("10") }] }),
+    ],
     ["no line items", invoice({ lineItems: [] })],
   ])("is Needs review with %s", (_label, data) => {
     expect(badgeOf(okResult("a.pdf", data))).toBe("needs_review");
+  });
+
+  it("is OK when a line shows no printed total (many invoices don't)", () => {
+    const line = { description: { value: "Vérin", reason: null }, quantity: amount("2"), unitPrice: amount("500.00") };
+    const data = invoice({ lineItems: [{ ...line, total: { raw: null, value: null, reason: "No line total printed" } }] });
+    expect(badgeOf(okResult("a.pdf", data))).toBe("ok");
   });
 
   it("is Needs review with a failed check, even when every field is present", () => {

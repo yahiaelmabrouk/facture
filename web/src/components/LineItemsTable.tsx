@@ -28,6 +28,9 @@ export function LineItemsTable({ lines, currency }: Props) {
                 <th scope="col" className="num">
                   {LINE_LABELS.unitPrice}
                 </th>
+                <th scope="col" className="num">
+                  {LINE_LABELS.total}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -42,6 +45,9 @@ export function LineItemsTable({ lines, currency }: Props) {
                   </td>
                   <td className="num">
                     <FieldValue field={line.unitPrice} kind="amount" currency={currency} />
+                  </td>
+                  <td className="num">
+                    <FieldValue field={line.total} kind="amount" currency={currency} />
                   </td>
                 </tr>
               ))}

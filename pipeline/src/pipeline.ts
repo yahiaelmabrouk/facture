@@ -62,7 +62,7 @@ export async function runPipeline(
   return { output, abortReason };
 }
 
-// One file: OCR -> encoding repair -> extract (validate + parse amounts) -> checks. Never throws.
+// One file: OCR -> encoding repair -> extract (validate + parse amounts and date) -> checks. Never throws.
 export async function processFile(filePath: string, deps: PipelineDeps): Promise<FileResult> {
   const file = basename(filePath);
   const start = Date.now();

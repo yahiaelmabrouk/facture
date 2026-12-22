@@ -48,6 +48,11 @@
               "raw": "25,00 €",
               "value": "25.00",
               "reason": null
+            },
+            "total": {
+              "raw": "250,00 €",
+              "value": "250.00",
+              "reason": null
             }
           },
           {
@@ -64,11 +69,23 @@
               "raw": "500,00 €",
               "value": "500.00",
               "reason": null
+            },
+            "total": {
+              "raw": "1000,00 €",
+              "value": "1000.00",
+              "reason": null
             }
           }
         ]
       },
       "checks": [
+        {
+          "name": "line_totals",
+          "passed": true,
+          "expected": "quantity × unit price on 2 line(s)",
+          "actual": "2 line(s) match",
+          "message": "Each printed line total equals quantity × unit price."
+        },
         {
           "name": "line_items_sum",
           "passed": true,
@@ -86,9 +103,9 @@
         {
           "name": "vat_rate_plausible",
           "passed": true,
-          "expected": "20%, 10% or 5.5%",
+          "expected": "20%, 10% or 5.5% (rates on 2024-03-15)",
           "actual": "20.00%",
-          "message": "The VAT rate matches 20%."
+          "message": "The VAT rate matches 20% (rates on 2024-03-15)."
         }
       ],
       "warnings": [],
@@ -142,6 +159,11 @@
               "raw": "12,500",
               "value": "12.500",
               "reason": null
+            },
+            "total": {
+              "raw": null,
+              "value": null,
+              "reason": "The line total is smudged on the scan."
             }
           },
           {
@@ -158,11 +180,24 @@
               "raw": "8,75",
               "value": "8.75",
               "reason": null
+            },
+            "total": {
+              "raw": "35,00",
+              "value": "35.00",
+              "reason": null
             }
           }
         ]
       },
-      "checks": [],
+      "checks": [
+        {
+          "name": "line_totals",
+          "passed": true,
+          "expected": "quantity × unit price on 1 of 2 lines",
+          "actual": "1 of 2 lines match",
+          "message": "Each printed line total equals quantity × unit price."
+        }
+      ],
       "warnings": [],
       "provenance": {
         "pageCount": 1,
@@ -214,6 +249,11 @@
               "raw": "650,00 €",
               "value": "650.00",
               "reason": null
+            },
+            "total": {
+              "raw": "650,00 €",
+              "value": "650.00",
+              "reason": null
             }
           },
           {
@@ -230,11 +270,23 @@
               "raw": "150,00 €",
               "value": "150.00",
               "reason": null
+            },
+            "total": {
+              "raw": "150,00 €",
+              "value": "150.00",
+              "reason": null
             }
           }
         ]
       },
       "checks": [
+        {
+          "name": "line_totals",
+          "passed": true,
+          "expected": "quantity × unit price on 2 line(s)",
+          "actual": "2 line(s) match",
+          "message": "Each printed line total equals quantity × unit price."
+        },
         {
           "name": "line_items_sum",
           "passed": false,
@@ -252,9 +304,9 @@
         {
           "name": "vat_rate_plausible",
           "passed": false,
-          "expected": "20%, 10% or 5.5%",
+          "expected": "20%, 10% or 5.5% (rates on 2024-04-02)",
           "actual": "19.05%",
-          "message": "The implied VAT rate is 19.05%, between the standard rates: the invoice may mix several VAT rates."
+          "message": "The implied VAT rate is 19.05%, between the allowed rates (rates on 2024-04-02): the invoice may mix several VAT rates."
         }
       ],
       "warnings": [
@@ -313,11 +365,23 @@
               "raw": "300,00 €",
               "value": "300.00",
               "reason": null
+            },
+            "total": {
+              "raw": "600,00 €",
+              "value": "600.00",
+              "reason": null
             }
           }
         ]
       },
       "checks": [
+        {
+          "name": "line_totals",
+          "passed": true,
+          "expected": "quantity × unit price on 1 line(s)",
+          "actual": "1 line(s) match",
+          "message": "Each printed line total equals quantity × unit price."
+        },
         {
           "name": "line_items_sum",
           "passed": true,
@@ -335,7 +399,7 @@
         {
           "name": "vat_rate_plausible",
           "passed": false,
-          "expected": "20%, 10% or 5.5%",
+          "expected": "20%, 10% or 5.5% (rates on 2024-02-28)",
           "actual": "0.00%",
           "message": "HT and TTC are equal: the invoice may be VAT-exempt."
         }

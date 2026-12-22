@@ -11,7 +11,7 @@ describe("RawInvoiceSchema", () => {
     date: ok("2024-03-15"),
     totalHT: ok("1 234,56 €"),
     totalTTC: missing("Illegible on the scan"),
-    lineItems: [{ description: ok("Joint"), quantity: ok("2"), unitPrice: ok("50,00") }],
+    lineItems: [{ description: ok("Joint"), quantity: ok("2"), unitPrice: ok("50,00"), total: missing("No line total") }],
   };
 
   it("accepts values copied as printed, and null with a reason", () => {
@@ -28,9 +28,9 @@ describe("RawInvoiceSchema", () => {
     expect(RawInvoiceSchema.safeParse({ ...raw, totalHT: { value: "100", reason: "unsure" } }).success).toBe(false);
   });
 
-  it("rejects a non-ISO or impossible date", () => {
-    expect(RawInvoiceSchema.safeParse({ ...raw, date: ok("15/03/2024") }).success).toBe(false);
-    expect(RawInvoiceSchema.safeParse({ ...raw, date: ok("2024-02-30") }).success).toBe(false);
+  it("accepts the date as printed (our code parses it), but not an empty one", () => {
+    expect(RawInvoiceSchema.safeParse({ ...raw, date: ok("03/06/26") }).success).toBe(true);
+    expect(RawInvoiceSchema.safeParse({ ...raw, date: ok("") }).success).toBe(false);
   });
 
   it("rejects a number where text is expected", () => {
@@ -60,6 +60,18 @@ describe("FileResultSchema", () => {
   it("accepts an ok result with data, and a failed result with an error", () => {
     expect(FileResultSchema.safeParse(ok).success).toBe(true);
     expect(FileResultSchema.safeParse({ ...base, status: "failed", error }).success).toBe(true);
+  });
+
+  it("loads a result written before line totals were extracted, with the total marked missing", () => {
+    const data = extractedInvoice();
+    const oldLines = data.lineItems.map(({ total: _omitted, ...rest }) => rest);
+    const parsed = FileResultSchema.parse({ ...ok, data: { ...data, lineItems: oldLines } });
+    if (parsed.status !== "ok") throw new Error("expected ok");
+    expect(parsed.data.lineItems[0]?.total).toEqual({
+      raw: null,
+      value: null,
+      reason: "Line total not extracted in this run.",
+    });
   });
 
   it("requires provenance on an ok result, and rejects an unknown text layer or warning", () => {

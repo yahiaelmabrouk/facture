@@ -15,12 +15,14 @@ export const LINE_LABELS = {
   description: "Description",
   quantity: "Quantity",
   unitPrice: "Unit price",
+  total: "Line total",
 } as const;
 
 export const CHECK_LABELS: Record<CheckName, string> = {
+  line_totals: "Each line total equals quantity × unit price",
   line_items_sum: "Line items add up to the total HT",
   ht_lte_ttc: "Total HT is not above total TTC",
-  vat_rate_plausible: "VAT rate is a standard rate",
+  vat_rate_plausible: "VAT rate is valid for the invoice date",
 };
 
 export const WARNING_LABELS: Record<DocumentWarningCode, string> = {

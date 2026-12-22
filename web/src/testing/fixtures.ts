@@ -19,7 +19,7 @@ export const invoice = (overrides: Partial<ExtractedInvoice> = {}): ExtractedInv
   date: text("2024-03-15"),
   totalHT: amount("1000.00"),
   totalTTC: amount("1200.00"),
-  lineItems: [{ description: text("Vérin"), quantity: amount("2"), unitPrice: amount("500.00") }],
+  lineItems: [{ description: text("Vérin"), quantity: amount("2"), unitPrice: amount("500.00"), total: amount("1000.00") }],
   ...overrides,
 });
 

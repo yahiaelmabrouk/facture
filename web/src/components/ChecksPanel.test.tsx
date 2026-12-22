@@ -7,9 +7,9 @@ afterEach(cleanup);
 
 // One list item per check the pipeline can run, in a fixed order.
 const items = () => {
-  const [sum, htTtc, vat] = screen.getAllByRole("listitem");
-  if (!sum || !htTtc || !vat) throw new Error("expected 3 checks");
-  return { sum, htTtc, vat };
+  const [lineTotals, sum, htTtc, vat] = screen.getAllByRole("listitem");
+  if (!lineTotals || !sum || !htTtc || !vat) throw new Error("expected 4 checks");
+  return { lineTotals, sum, htTtc, vat };
 };
 
 describe("ChecksPanel", () => {
@@ -31,8 +31,8 @@ describe("ChecksPanel", () => {
 
   it("lists checks absent from the array as not run, never as passed", () => {
     render(<ChecksPanel checks={[check("line_items_sum", true)]} />);
-    const { htTtc, vat } = items();
-    for (const item of [htTtc, vat]) {
+    const { lineTotals, htTtc, vat } = items();
+    for (const item of [lineTotals, htTtc, vat]) {
       expect(within(item).getByText("Not run: missing data.")).toBeTruthy();
       expect(within(item).queryByText("Passed")).toBeNull();
       expect(item.className).toContain("check-skipped");
@@ -42,6 +42,6 @@ describe("ChecksPanel", () => {
   it("says so when no check could run", () => {
     render(<ChecksPanel checks={[]} />);
     expect(screen.getByText(/No check could run/)).toBeTruthy();
-    expect(screen.getAllByText("Not run: missing data.")).toHaveLength(3);
+    expect(screen.getAllByText("Not run: missing data.")).toHaveLength(4);
   });
 });

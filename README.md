@@ -12,7 +12,8 @@ ambiguous, it is `null` with a reason, never guessed.
 ## Setup (under 5 minutes)
 
 Requirements: Node.js 22.12+ and a Mistral API key ([console.mistral.ai](https://console.mistral.ai), an
-activated plan such as the free "Experiment" tier).
+organization with pay-as-you-go enabled: Admin Panel → Billing, add credits. Mistral's free mode no longer
+covers the API and answers HTTP 402. A run of the 4 sample invoices costs a few cents).
 
 ```bash
 cp .env.example .env          # then put your key in MISTRAL_API_KEY
@@ -92,10 +93,10 @@ again). The key is passed as an environment variable and never copied into the i
         "supplierName": { "value": "Méca Précision", "reason": null },
         "date": { "value": null, "reason": "Date illegible on the scan" },
         "totalHT": { "raw": "1 234,56 €", "value": "1234.56", "reason": null },
-        "lineItems": [ /* description, quantity, unitPrice: same shapes */ ]
+        "lineItems": [ /* description, quantity, unitPrice, total (printed line total): same shapes */ ]
         // invoiceNumber, totalTTC...
       },
-      "checks": [{ "name": "vat_rate_plausible", "passed": true, "expected": "20%, 10% or 5.5%", "actual": "20.00%", "message": "..." }],
+      "checks": [{ "name": "vat_rate_plausible", "passed": true, "expected": "20%, 10% or 5.5% (rates on 2026-06-12)", "actual": "20.00%", "message": "..." }],
       "warnings": [{ "code": "encoding_repaired", "message": "The document text had 12 broken character(s)..." }],
       "provenance": {
         "pageCount": 1,
@@ -125,15 +126,17 @@ again). The key is passed as an environment variable and never copied into the i
 | `encoding.ts` | Repairs mojibake in the OCR text (`"Ã©"` → `"é"`, `"â‚¬"` → `"€"`) and counts what it cannot repair. Clean text is returned unchanged. |
 | `extract.ts` | Mistral chat with a strict JSON schema derived from the Zod schema, temperature 0. Invalid output (bad JSON, schema error, cut off) gets **one** correction retry with the errors. |
 | `parseAmount.ts` | Our own amount parser (`"1 234,56 €"` → `"1234.56"`). Refuses ambiguous formats like `"1,234"` unless another amount on the invoice proves the decimal separator. |
-| `checks.ts` | Exact decimal checks (decimal.js): lines sum vs HT, HT ≤ TTC, plausible VAT rate. A check with a null input is left out. |
+| `parseDate.ts` | Our own date parser (`"03/06/26"`, `"3 juin 2026"` → `"2026-06-03"`). Numeric dates are always read day first (French invoices). A date that isn't real, such as `"06/15/2026"`, is left `null` with the printed text in the reason. |
+| `checks.ts` | Exact decimal checks (decimal.js): each printed line total = quantity × unit price, lines sum vs HT, HT ≤ TTC, plausible VAT rate for the invoice's date. A check with a null input is left out. When the sum is off and a printed line total is wrong, the message names that line and compares the printed line totals with HT (a misread quantity or price, or a wrong HT too) instead of suggesting a discount. |
 | `pipeline.ts` | Runs each file (OCR → encoding repair → extract → checks) in its own try/catch, with a concurrency limit (p-limit). Adds warnings and provenance. |
 | `retry.ts` | One retry helper around each API call: 429, 5xx, timeouts and network errors, 3 retries, exponential backoff with jitter, `Retry-After` respected. SDK retries are off. A 401/403 stops new files from starting. |
 | `run.ts`, `config.ts` | CLI: arguments, `.env`, output file, final table. |
 
 ## Design choices
 
-- **The LLM copies, our code parses.** The model returns amounts exactly as printed; parsing is deterministic
-  and tested, so a misread separator can't silently become a wrong number.
+- **The LLM copies, our code parses.** The model returns amounts and the date exactly as printed; parsing is
+  deterministic and tested, so a misread separator can't silently become a wrong number, and `03/06/26` is
+  always 3 June, never 6 March.
 - **Every field is `{ value, reason }`.** Zod enforces that a null value has a reason and a value has none.
 - **Null is never 0.** A check whose input is null is skipped, not computed with a fake value.
 - **Retries per API call, not per file**, so a rate limit during extraction doesn't pay for OCR again.
@@ -168,9 +171,15 @@ speed is not the problem. Running it every day for a real accounting team is, an
 
 - **Fields:** supplier, invoice number, date, HT, TTC and line items only (no VAT amount, due date, currency
   or supplier ID).
-- **VAT rates:** only 20%, 10% and 5.5% are accepted. A 2.1%, VAT-exempt or mixed-rate invoice is flagged for
-  review (a safe false alarm).
+- **VAT rates:** the French rates in force on the invoice date are accepted: 20%, 10% and 5.5% since 2014;
+  19.6%, 7% and 5.5% in 2012–2013; 19.6% and 5.5% from April 2000; 20.6% and 5.5% from August 1995. With no
+  date, today's rates are used; before August 1995 the check is skipped. A 2.1%, VAT-exempt or mixed-rate
+  invoice is flagged for review (a safe false alarm).
+- **Dates:** numeric dates are read day/month/year. A two-digit year is 20xx up to 69 and 19xx from 70. A
+  US-order date like `06/05/2026` (June 5) would be read as 6 May; one like `06/15/2026` is refused.
 - **Line items sum:** discounts, shipping fees or deposits that aren't returned as lines make it fail.
+- **Line totals:** checked only on lines that print a total. A line without one is shown as missing in the
+  table but does not put the invoice in review.
 - **Ambiguous amounts** such as `"1,234"` are left `null` unless another amount proves the separator.
 - **OCR quality:** a degraded scan can still be misread by the OCR in ways the checks don't catch (e.g. a wrong
   supplier name). There is no confidence score per field.

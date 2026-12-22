@@ -19,7 +19,9 @@ const validInvoice = {
   date: ok("2024-03-15"),
   totalHT: ok("1 234,56 €"),
   totalTTC: ok("1 481,47 €"),
-  lineItems: [{ description: ok("Joint hydraulique"), quantity: ok("2"), unitPrice: ok("617,28 €") }],
+  lineItems: [
+    { description: ok("Joint hydraulique"), quantity: ok("2"), unitPrice: ok("617,28 €"), total: ok("1 234,56 €") },
+  ],
 };
 
 const ocr: OcrResult = {
@@ -111,13 +113,42 @@ describe("extractInvoice", () => {
   });
 
   it("fails after two invalid outputs, with exactly 2 calls", async () => {
-    const invalid = json({ ...validInvoice, date: ok("15/03/2024") });
+    const invalid = json({ ...validInvoice, date: { value: null, reason: null } });
     const { options, complete } = fakeOptions(invalid, invalid);
     const result = await extractInvoice(ocr, options);
 
     expect(result).toMatchObject({ status: "failed", stage: "extraction", reason: "validation" });
-    if (result.status === "failed") expect(result.errors.join()).toContain("date.value");
+    if (result.status === "failed") expect(result.errors.join()).toContain("date.reason");
     expect(complete).toHaveBeenCalledTimes(2);
+  });
+
+  it("parses the printed line total like the other amounts", async () => {
+    const { options } = fakeOptions(json(validInvoice));
+    const result = await extractInvoice(ocr, options);
+
+    expect(result).toMatchObject({
+      status: "ok",
+      data: { lineItems: [{ total: { raw: "1 234,56 €", value: "1234.56", reason: null } }] },
+    });
+  });
+
+  it("parses the printed date day first, without asking the model to reformat it", async () => {
+    const { options } = fakeOptions(json({ ...validInvoice, date: ok("03/06/26") }));
+    const result = await extractInvoice(ocr, options);
+
+    expect(result).toMatchObject({ status: "ok", data: { date: { value: "2026-06-03", reason: null } } });
+  });
+
+  it("leaves an unparseable printed date null, quoting it in the reason", async () => {
+    const { options, complete } = fakeOptions(json({ ...validInvoice, date: ok("06/15/2026") }));
+    const result = await extractInvoice(ocr, options);
+
+    expect(result).toMatchObject({
+      status: "ok",
+      attempts: 1, // a date we can't parse is not the model's error: no correction call
+      data: { date: { value: null, reason: 'Printed date "06/15/2026": not a real date (day/month/year)' } },
+    });
+    expect(complete).toHaveBeenCalledTimes(1);
   });
 
   it("treats non-JSON output as a validation failure", async () => {
