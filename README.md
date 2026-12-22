@@ -143,6 +143,27 @@ again). The key is passed as an environment variable and never copied into the i
   before the LLM sees it (otherwise every amount like `187,40 â‚¬` is unparseable), and the invoice gets a
   warning so a person compares names and descriptions with the PDF.
 
+## From 4 to 4,000 invoices a month
+
+4,000 a month is about 200 per working day: a few minutes of processing with the current concurrency, so
+speed is not the problem. Running it every day for a real accounting team is, and that is what I would change:
+
+- **Queue instead of a folder.** Invoices arrive by email or upload, go to object storage, and each becomes a
+  job (BullMQ on Redis, or a Postgres table). Keyed by file hash, so a file sent twice is never paid for twice.
+  The OCR text is stored, so a prompt change re-runs extraction without paying for OCR again.
+- **One rate limiter for all workers.** Today the limit is per process. Work that can wait goes through
+  Mistral's batch API, which is cheaper. Track cost per invoice.
+- **Database and a review queue.** Postgres instead of one JSON file. The page lists what needs review, with
+  filters and pages. A value corrected by the accountant is saved with who changed it and when, then exported
+  to the accounting software.
+- **Measure accuracy.** Those corrections become a labelled set: accuracy per field and per supplier, checked
+  again before any prompt or model change. Pin model versions instead of `-latest`, so results don't change
+  without notice.
+- **Supplier data.** Match the SIRET or VAT number to known suppliers (name, usual VAT rates) and flag a
+  duplicate invoice (same supplier and number).
+- **Operations.** Monitoring of failure rate, review rate, latency and cost, with an alert when one jumps. A
+  retention policy for the invoices (GDPR) and the API key in a secrets manager.
+
 ## Known limits
 
 - **Fields:** supplier, invoice number, date, HT, TTC and line items only (no VAT amount, due date, currency
