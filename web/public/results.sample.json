@@ -1,0 +1,440 @@
+{
+  "generatedAt": "2024-04-05T09:30:00.000Z",
+  "summary": {
+    "total": 6,
+    "ok": 4,
+    "failed": 2,
+    "withFailedChecks": 2
+  },
+  "results": [
+    {
+      "file": "2024-031_hydrotech-composants.pdf",
+      "status": "ok",
+      "data": {
+        "supplierName": {
+          "value": "Hydrotech Composants",
+          "reason": null
+        },
+        "invoiceNumber": {
+          "value": "HC-2024-031",
+          "reason": null
+        },
+        "date": {
+          "value": "2024-03-15",
+          "reason": null
+        },
+        "totalHT": {
+          "raw": "1 250,00 €",
+          "value": "1250.00",
+          "reason": null
+        },
+        "totalTTC": {
+          "raw": "1 500,00 €",
+          "value": "1500.00",
+          "reason": null
+        },
+        "lineItems": [
+          {
+            "description": {
+              "value": "Joint torique NBR 40 mm",
+              "reason": null
+            },
+            "quantity": {
+              "raw": "10",
+              "value": "10",
+              "reason": null
+            },
+            "unitPrice": {
+              "raw": "25,00 €",
+              "value": "25.00",
+              "reason": null
+            },
+            "total": {
+              "raw": "250,00 €",
+              "value": "250.00",
+              "reason": null
+            }
+          },
+          {
+            "description": {
+              "value": "Vérin double effet 50/300",
+              "reason": null
+            },
+            "quantity": {
+              "raw": "2",
+              "value": "2",
+              "reason": null
+            },
+            "unitPrice": {
+              "raw": "500,00 €",
+              "value": "500.00",
+              "reason": null
+            },
+            "total": {
+              "raw": "1000,00 €",
+              "value": "1000.00",
+              "reason": null
+            }
+          }
+        ]
+      },
+      "checks": [
+        {
+          "name": "line_totals",
+          "passed": true,
+          "expected": "quantity × unit price on 2 line(s)",
+          "actual": "2 line(s) match",
+          "message": "Each printed line total equals quantity × unit price."
+        },
+        {
+          "name": "line_items_sum",
+          "passed": true,
+          "expected": "1250.00",
+          "actual": "1250.00",
+          "message": "The line items add up to the total HT."
+        },
+        {
+          "name": "ht_lte_ttc",
+          "passed": true,
+          "expected": "HT <= 1500.00",
+          "actual": "HT = 1250.00",
+          "message": "The total HT is not above the total TTC."
+        },
+        {
+          "name": "vat_rate_plausible",
+          "passed": true,
+          "expected": "20%, 10% or 5.5% (rates on 2024-03-15)",
+          "actual": "20.00%",
+          "message": "The VAT rate matches 20% (rates on 2024-03-15)."
+        }
+      ],
+      "warnings": [],
+      "provenance": {
+        "pageCount": 1,
+        "textLayer": "ok",
+        "ocrModel": "mistral-ocr-latest",
+        "extractModel": "mistral-medium-latest",
+        "extractAttempts": 1
+      },
+      "durationMs": 4210
+    },
+    {
+      "file": "scan_boulonnerie-du-rhone_mars.pdf",
+      "status": "ok",
+      "data": {
+        "supplierName": {
+          "value": "Boulonnerie du Rhône",
+          "reason": null
+        },
+        "invoiceNumber": {
+          "value": "BR/24/0117",
+          "reason": null
+        },
+        "date": {
+          "value": null,
+          "reason": "The date reads 03/04/2024: day and month order is ambiguous."
+        },
+        "totalHT": {
+          "raw": "1,234",
+          "value": null,
+          "reason": "Ambiguous: \",\" followed by 3 digits can be decimal or thousands."
+        },
+        "totalTTC": {
+          "raw": "1 480,80",
+          "value": "1480.80",
+          "reason": null
+        },
+        "lineItems": [
+          {
+            "description": {
+              "value": "Vis CHC M8x40 inox A2 (boîte de 100)",
+              "reason": null
+            },
+            "quantity": {
+              "raw": null,
+              "value": null,
+              "reason": "The quantity is smudged on the scan."
+            },
+            "unitPrice": {
+              "raw": "12,500",
+              "value": "12.500",
+              "reason": null
+            },
+            "total": {
+              "raw": null,
+              "value": null,
+              "reason": "The line total is smudged on the scan."
+            }
+          },
+          {
+            "description": {
+              "value": null,
+              "reason": "The line is cut off at the page edge."
+            },
+            "quantity": {
+              "raw": "4",
+              "value": "4",
+              "reason": null
+            },
+            "unitPrice": {
+              "raw": "8,75",
+              "value": "8.75",
+              "reason": null
+            },
+            "total": {
+              "raw": "35,00",
+              "value": "35.00",
+              "reason": null
+            }
+          }
+        ]
+      },
+      "checks": [
+        {
+          "name": "line_totals",
+          "passed": true,
+          "expected": "quantity × unit price on 1 of 2 lines",
+          "actual": "1 of 2 lines match",
+          "message": "Each printed line total equals quantity × unit price."
+        }
+      ],
+      "warnings": [],
+      "provenance": {
+        "pageCount": 1,
+        "textLayer": "none",
+        "ocrModel": "mistral-ocr-latest",
+        "extractModel": "mistral-medium-latest",
+        "extractAttempts": 2
+      },
+      "durationMs": 6120
+    },
+    {
+      "file": "transports-vercors_F-88213.pdf",
+      "status": "ok",
+      "data": {
+        "supplierName": {
+          "value": "Transports Vercors",
+          "reason": null
+        },
+        "invoiceNumber": {
+          "value": "F-88213",
+          "reason": null
+        },
+        "date": {
+          "value": "2024-04-02",
+          "reason": null
+        },
+        "totalHT": {
+          "raw": "840,00 €",
+          "value": "840.00",
+          "reason": null
+        },
+        "totalTTC": {
+          "raw": "1 000,00 €",
+          "value": "1000.00",
+          "reason": null
+        },
+        "lineItems": [
+          {
+            "description": {
+              "value": "Transport Grenoble - Lyon, semi-remorque",
+              "reason": null
+            },
+            "quantity": {
+              "raw": "1",
+              "value": "1",
+              "reason": null
+            },
+            "unitPrice": {
+              "raw": "650,00 €",
+              "value": "650.00",
+              "reason": null
+            },
+            "total": {
+              "raw": "650,00 €",
+              "value": "650.00",
+              "reason": null
+            }
+          },
+          {
+            "description": {
+              "value": "Hayon élévateur",
+              "reason": null
+            },
+            "quantity": {
+              "raw": "1",
+              "value": "1",
+              "reason": null
+            },
+            "unitPrice": {
+              "raw": "150,00 €",
+              "value": "150.00",
+              "reason": null
+            },
+            "total": {
+              "raw": "150,00 €",
+              "value": "150.00",
+              "reason": null
+            }
+          }
+        ]
+      },
+      "checks": [
+        {
+          "name": "line_totals",
+          "passed": true,
+          "expected": "quantity × unit price on 2 line(s)",
+          "actual": "2 line(s) match",
+          "message": "Each printed line total equals quantity × unit price."
+        },
+        {
+          "name": "line_items_sum",
+          "passed": false,
+          "expected": "840.00",
+          "actual": "800.00",
+          "message": "The line items add up to 800.00, but the total HT is 840.00 (difference: -40.00). A discount or shipping fee may explain it."
+        },
+        {
+          "name": "ht_lte_ttc",
+          "passed": true,
+          "expected": "HT <= 1000.00",
+          "actual": "HT = 840.00",
+          "message": "The total HT is not above the total TTC."
+        },
+        {
+          "name": "vat_rate_plausible",
+          "passed": false,
+          "expected": "20%, 10% or 5.5% (rates on 2024-04-02)",
+          "actual": "19.05%",
+          "message": "The implied VAT rate is 19.05%, between the allowed rates (rates on 2024-04-02): the invoice may mix several VAT rates."
+        }
+      ],
+      "warnings": [
+        {
+          "code": "encoding_repaired",
+          "message": "The document text had 6 broken character(s) (e.g. \"Ã©\" instead of \"é\"), repaired automatically before extraction. Check names and descriptions against the PDF."
+        }
+      ],
+      "provenance": {
+        "pageCount": 2,
+        "textLayer": "garbled",
+        "ocrModel": "mistral-ocr-latest",
+        "extractModel": "mistral-medium-latest",
+        "extractAttempts": 1
+      },
+      "durationMs": 3980
+    },
+    {
+      "file": "formation-securite-atelier-exoneree.pdf",
+      "status": "ok",
+      "data": {
+        "supplierName": {
+          "value": "Centre de formation Alpes Industrie",
+          "reason": null
+        },
+        "invoiceNumber": {
+          "value": "FOR-2024-009",
+          "reason": null
+        },
+        "date": {
+          "value": "2024-02-28",
+          "reason": null
+        },
+        "totalHT": {
+          "raw": "600,00 €",
+          "value": "600.00",
+          "reason": null
+        },
+        "totalTTC": {
+          "raw": "600,00 €",
+          "value": "600.00",
+          "reason": null
+        },
+        "lineItems": [
+          {
+            "description": {
+              "value": "Formation habilitation électrique (1 jour)",
+              "reason": null
+            },
+            "quantity": {
+              "raw": "2",
+              "value": "2",
+              "reason": null
+            },
+            "unitPrice": {
+              "raw": "300,00 €",
+              "value": "300.00",
+              "reason": null
+            },
+            "total": {
+              "raw": "600,00 €",
+              "value": "600.00",
+              "reason": null
+            }
+          }
+        ]
+      },
+      "checks": [
+        {
+          "name": "line_totals",
+          "passed": true,
+          "expected": "quantity × unit price on 1 line(s)",
+          "actual": "1 line(s) match",
+          "message": "Each printed line total equals quantity × unit price."
+        },
+        {
+          "name": "line_items_sum",
+          "passed": true,
+          "expected": "600.00",
+          "actual": "600.00",
+          "message": "The line items add up to the total HT."
+        },
+        {
+          "name": "ht_lte_ttc",
+          "passed": true,
+          "expected": "HT <= 600.00",
+          "actual": "HT = 600.00",
+          "message": "The total HT is not above the total TTC."
+        },
+        {
+          "name": "vat_rate_plausible",
+          "passed": false,
+          "expected": "20%, 10% or 5.5% (rates on 2024-02-28)",
+          "actual": "0.00%",
+          "message": "HT and TTC are equal: the invoice may be VAT-exempt."
+        }
+      ],
+      "warnings": [],
+      "provenance": {
+        "pageCount": 1,
+        "textLayer": "ok",
+        "ocrModel": "mistral-ocr-latest",
+        "extractModel": "mistral-medium-latest",
+        "extractAttempts": 1
+      },
+      "durationMs": 3540
+    },
+    {
+      "file": "releve-confidentiel-protege.pdf",
+      "status": "failed",
+      "error": {
+        "stage": "ocr",
+        "reason": "protected",
+        "message": "The PDF is password-protected."
+      },
+      "checks": [],
+      "durationMs": 35
+    },
+    {
+      "file": "fournitures-delta_facture-2024-0042_copie-scannee-depuis-le-copieur-du-deuxieme-etage.pdf",
+      "status": "failed",
+      "error": {
+        "stage": "extract",
+        "reason": "validation",
+        "message": "date.value: must be YYYY-MM-DD; lineItems.0.quantity.reason: value is null, so reason must explain why"
+      },
+      "checks": [],
+      "durationMs": 9870
+    }
+  ]
+}

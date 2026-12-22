@@ -1,0 +1,9 @@
+# Never in the image: secrets, invoices, outputs, local installs and builds.
+.env
+.git
+**/node_modules
+invoices
+out
+Pre*envoyer
+web/dist
+web/public/results.json

@@ -1,0 +1,11 @@
+# One command for pipeline + review page: docker compose up --build
+# Processes ./invoices/*.pdf, writes ./out/results.json, then serves http://localhost:4173
+services:
+  app:
+    build: .
+    env_file: .env # MISTRAL_API_KEY (and optionally CONCURRENCY); never copied into the image
+    ports:
+      - "4173:4173"
+    volumes:
+      - ./invoices:/app/invoices:ro
+      - ./out:/app/out

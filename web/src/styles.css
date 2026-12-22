@@ -1,0 +1,525 @@
+/* Neutral greys, one accent for selection and focus. Green, amber and red only for status,
+   always with text. No gradients, shadows or decorative icons. */
+:root {
+  --text: #1f2328;
+  --muted: #59616b;
+  --border: #d5d9de;
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --accent: #2b55c7;
+  --accent-bg: #edf2fd;
+  --ok-text: #1b6a36;
+  --ok-bg: #e4f2e8;
+  --warn-text: #7a4a00;
+  --warn-bg: #fcefd2;
+  --fail-text: #a1241a;
+  --fail-bg: #fbe5e2;
+  --skip-text: #59616b;
+  --skip-bg: #eef0f2;
+
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* ---------- App frame ---------- */
+
+.app {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.app-header h1 {
+  font-size: 1.35rem;
+}
+
+.source {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.sample-label {
+  display: inline-block;
+  margin-right: 0.5rem;
+  padding: 0 0.45rem;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--muted);
+}
+
+.file-picker:focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.file-name {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- States ---------- */
+
+.state {
+  padding: 2rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  text-align: center;
+  color: var(--muted);
+}
+
+.state-error {
+  text-align: left;
+  color: var(--text);
+  border-left: 4px solid var(--fail-text);
+}
+
+.state-error h2 {
+  font-size: 1.1rem;
+  margin-bottom: 0.5rem;
+}
+
+.state-error ul {
+  margin: 0.5rem 0 1rem;
+}
+
+.state-error .button {
+  margin-top: 1rem;
+}
+
+/* ---------- Layout: list left, detail right; stacked on narrow screens ---------- */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 760px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- List ---------- */
+
+.counts {
+  margin-bottom: 0.5rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.list ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.3rem 0.75rem;
+  align-items: center;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-left: 4px solid transparent;
+  border-radius: 6px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover {
+  border-color: var(--muted);
+  border-left-color: transparent;
+}
+
+.row[aria-current="true"] {
+  border-color: var(--accent);
+  border-left-color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.row-file {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-meta {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-amount {
+  justify-self: end;
+}
+
+/* ---------- Badges and chips: colour + text ---------- */
+
+.badge,
+.chip {
+  display: inline-block;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-ok {
+  color: var(--ok-text);
+  background: var(--ok-bg);
+}
+
+.badge-needs_review,
+.chip-warning {
+  color: var(--warn-text);
+  background: var(--warn-bg);
+}
+
+.badge-failed {
+  color: var(--fail-text);
+  background: var(--fail-bg);
+}
+
+/* ---------- Detail ---------- */
+
+.detail {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  min-width: 0;
+}
+
+.detail-header {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.detail-header h2 {
+  font-size: 1.15rem;
+}
+
+.section h3 {
+  margin-bottom: 0.5rem;
+  font-size: 1rem;
+}
+
+.fields {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.field dt {
+  color: var(--muted);
+}
+
+.field dd {
+  margin: 0;
+  min-width: 0;
+}
+
+@media (max-width: 480px) {
+  .field {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
+/* Values */
+
+.value {
+  overflow-wrap: anywhere;
+}
+
+.value-uncertain {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.4rem;
+  align-items: baseline;
+}
+
+.raw {
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.reason {
+  color: var(--warn-text);
+  font-size: 0.9rem;
+}
+
+.amount,
+.num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.amount {
+  white-space: nowrap; /* never split an amount across lines */
+}
+
+/* Line items */
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.45rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+th.num,
+td.num {
+  text-align: right;
+}
+
+td.num .value-uncertain {
+  justify-content: flex-end;
+}
+
+/* Warnings banner */
+
+.banner {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--warn-text);
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: var(--warn-bg);
+}
+
+.banner-title {
+  font-weight: 600;
+  color: var(--warn-text);
+}
+
+.banner ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+}
+
+/* Checks */
+
+.checks {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.2rem 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: 6px;
+}
+
+.check-status {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.check-name {
+  font-weight: 600;
+}
+
+.check-message,
+.check-values {
+  grid-column: 2;
+}
+
+.check-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.check-values div {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.check-values dt {
+  color: var(--muted);
+}
+
+.check-values dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.check-passed {
+  border-left-color: var(--ok-text);
+}
+
+.check-passed .check-status {
+  color: var(--ok-text);
+}
+
+.check-failed {
+  border-left-color: var(--fail-text);
+  background: var(--fail-bg);
+}
+
+.check-failed .check-status {
+  color: var(--fail-text);
+}
+
+.check-skipped {
+  border-left-color: var(--skip-text);
+  background: var(--skip-bg);
+  color: var(--skip-text);
+}
+
+@media (max-width: 480px) {
+  .check {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .check-message,
+  .check-values {
+    grid-column: 1;
+  }
+}
+
+/* Failed invoice */
+
+.failure {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--fail-text);
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: var(--fail-bg);
+}
+
+.failure-title,
+.failure-details-label {
+  font-weight: 600;
+}
+
+.failure-message {
+  margin: 0;
+  padding: 0.6rem;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Source line (traceability) ---------- */
+.provenance {
+  margin: 0 0 1rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}

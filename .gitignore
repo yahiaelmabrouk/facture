@@ -1,5 +1,15 @@
 .env
 node_modules/
-out/
+# Pipeline output: the folder is committed empty (so a Docker bind mount doesn't create it as root)
+out/*
+!out/.gitkeep
 # Brief and sample invoices (folder name has special characters, hence the glob)
 Pre*envoyer/
+
+# Web app: local copy of the pipeline output, and the build
+web/public/results.json
+web/dist/
+
+# Invoices to process: the folder is committed empty, its PDFs never are
+invoices/*
+!invoices/.gitkeep
