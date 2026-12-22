@@ -65,6 +65,19 @@ npm run build        # type-check + production build in web/dist/
 - Types come straight from the pipeline's Zod schemas (`pipeline/src/schema.ts`, imported as `@shared/schema`);
   the loaded file is validated with `RunOutputSchema` before anything is rendered.
 
+## Pipeline + UI in one command (Docker)
+
+With Docker installed, a `.env` holding the key and the PDFs in `invoices/`:
+
+```bash
+docker compose up --build
+```
+
+The container runs the pipeline on `invoices/`, writes `out/results.json` (on your disk too), then serves the
+review page on http://localhost:4173. If the pipeline can't run (missing key, no PDFs), the page still starts
+with the last results available, or the sample data. Every start runs the pipeline again (and calls the API
+again). The key is passed as an environment variable and never copied into the image.
+
 ## Output: `out/results.json`
 
 ```jsonc

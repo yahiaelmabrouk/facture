@@ -1,6 +1,8 @@
 .env
 node_modules/
-out/
+# Pipeline output: the folder is committed empty (so a Docker bind mount doesn't create it as root)
+out/*
+!out/.gitkeep
 # Brief and sample invoices (folder name has special characters, hence the glob)
 Pre*envoyer/
 
