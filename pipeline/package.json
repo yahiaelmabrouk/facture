@@ -9,6 +9,8 @@
   },
   "dependencies": {
     "@mistralai/mistralai": "^4.3.0",
+    "decimal.js": "^10.6.0",
+    "p-limit": "^7.3.3",
     "pdfjs-dist": "^6.5.438",
     "zod": "^4.6.7"
   },
