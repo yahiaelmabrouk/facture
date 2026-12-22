@@ -83,6 +83,35 @@ export const CheckResultSchema = z.object({
   message: z.string(),
 });
 
+// ---------- Provenance and document warnings ----------
+
+// The PDF's own text layer, checked locally. We never extract from it (Mistral OCR reads the
+// document), but a garbled layer is the sign of an encoding problem worth knowing about.
+export const TextLayerSchema = z.enum([
+  "none", // no text in the PDF: a scan, read from the page images
+  "ok",
+  "garbled", // broken characters (mojibake, e.g. "Ã©" for "é")
+  "unknown", // the local check could not open the PDF
+]);
+
+// Where the data comes from, for traceability. The file name is on the result itself.
+export const ProvenanceSchema = z.object({
+  pageCount: z.number().int().nonnegative(),
+  textLayer: TextLayerSchema,
+  ocrModel: z.string(),
+  extractModel: z.string(),
+  extractAttempts: z.number().int().positive(), // 2 = the first LLM output was invalid
+});
+
+// Something about the whole document that a person should check. Like a failed check,
+// it never changes the extracted values.
+export const DocumentWarningCodeSchema = z.enum([
+  "encoding_repaired", // broken characters in the OCR text were repaired before extraction
+  "encoding_damaged", // some broken characters could not be repaired
+]);
+
+export const DocumentWarningSchema = z.object({ code: DocumentWarningCodeSchema, message: z.string() });
+
 // ---------- Final result, one per PDF ----------
 
 export const FailureStageSchema = z.enum(["ocr", "extract", "checks", "not_started"]);
@@ -104,6 +133,8 @@ export const FileResultSchema = z.discriminatedUnion("status", [
     status: z.literal("ok"),
     data: ExtractedInvoiceSchema, // keeps raw amounts and null reasons
     checks: z.array(CheckResultSchema),
+    warnings: z.array(DocumentWarningSchema),
+    provenance: ProvenanceSchema,
     durationMs: z.number(),
   }),
   z.object({
@@ -138,6 +169,10 @@ export type AmountField = z.infer<typeof AmountFieldSchema>;
 export type ExtractedInvoice = z.infer<typeof ExtractedInvoiceSchema>;
 export type CheckName = z.infer<typeof CheckNameSchema>;
 export type CheckResult = z.infer<typeof CheckResultSchema>;
+export type TextLayer = z.infer<typeof TextLayerSchema>;
+export type Provenance = z.infer<typeof ProvenanceSchema>;
+export type DocumentWarning = z.infer<typeof DocumentWarningSchema>;
+export type DocumentWarningCode = z.infer<typeof DocumentWarningCodeSchema>;
 export type FailureStage = z.infer<typeof FailureStageSchema>;
 export type FailureReason = z.infer<typeof FailureReasonSchema>;
 export type FileResult = z.infer<typeof FileResultSchema>;

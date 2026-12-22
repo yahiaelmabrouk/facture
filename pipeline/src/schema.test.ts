@@ -47,10 +47,26 @@ describe("RawInvoiceSchema", () => {
 describe("FileResultSchema", () => {
   const base = { file: "facture_1.pdf", checks: [], durationMs: 1200 };
   const error = { stage: "ocr", reason: "protected", message: "The PDF is password-protected." };
+  const provenance = {
+    pageCount: 1,
+    textLayer: "garbled",
+    ocrModel: "mistral-ocr-latest",
+    extractModel: "mistral-medium-latest",
+    extractAttempts: 1,
+  };
+  const warnings = [{ code: "encoding_repaired", message: "Broken characters were repaired." }];
+  const ok = { ...base, status: "ok", data: extractedInvoice(), warnings, provenance };
 
   it("accepts an ok result with data, and a failed result with an error", () => {
-    expect(FileResultSchema.safeParse({ ...base, status: "ok", data: extractedInvoice() }).success).toBe(true);
+    expect(FileResultSchema.safeParse(ok).success).toBe(true);
     expect(FileResultSchema.safeParse({ ...base, status: "failed", error }).success).toBe(true);
+  });
+
+  it("requires provenance on an ok result, and rejects an unknown text layer or warning", () => {
+    const { provenance: _omitted, ...withoutProvenance } = ok;
+    expect(FileResultSchema.safeParse(withoutProvenance).success).toBe(false);
+    expect(FileResultSchema.safeParse({ ...ok, provenance: { ...provenance, textLayer: "weird" } }).success).toBe(false);
+    expect(FileResultSchema.safeParse({ ...ok, warnings: [{ code: "oops", message: "?" }] }).success).toBe(false);
   });
 
   it("rejects an ok result without data, or a failed one without an error", () => {

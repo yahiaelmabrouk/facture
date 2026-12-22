@@ -3,10 +3,18 @@ import { mkdir, readdir, rename, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import pLimit from "p-limit";
 import { runChecks } from "./checks";
+import { repairEncoding, type EncodingCheck } from "./encoding";
 import type { ExtractResult } from "./extract";
 import type { OcrResult } from "./ocr";
 import { AuthError } from "./retry";
-import { RunOutputSchema, type FailureReason, type FailureStage, type FileResult, type RunOutput } from "./schema";
+import {
+  RunOutputSchema,
+  type DocumentWarning,
+  type FailureReason,
+  type FailureStage,
+  type FileResult,
+  type RunOutput,
+} from "./schema";
 
 // The single-file steps, injected so tests can fake them. Each already retries its own API calls.
 export type PipelineDeps = {
@@ -54,7 +62,7 @@ export async function runPipeline(
   return { output, abortReason };
 }
 
-// One file: OCR -> extract (validate + parse amounts) -> checks. Never throws.
+// One file: OCR -> encoding repair -> extract (validate + parse amounts) -> checks. Never throws.
 export async function processFile(filePath: string, deps: PipelineDeps): Promise<FileResult> {
   const file = basename(filePath);
   const start = Date.now();
@@ -66,14 +74,31 @@ export async function processFile(filePath: string, deps: PipelineDeps): Promise
     if (ocr.status === "failed") return failure(file, "ocr", ocr.reason, ocr.message, elapsed());
 
     stage = "extract";
-    const extraction = await deps.extract(ocr);
+    // Broken characters (mojibake) would make amounts unparseable and names wrong: repair
+    // them before the LLM sees the text, and say so in the result.
+    const encoding = repairEncoding(ocr.markdown);
+    const extraction = await deps.extract({ ...ocr, markdown: encoding.text });
     if (extraction.status === "failed") {
       return failure(file, "extract", extraction.reason, extraction.errors.join("; "), elapsed());
     }
 
     stage = "checks";
     const checks = runChecks(extraction.data);
-    return { file, status: "ok", data: extraction.data, checks, durationMs: elapsed() };
+    return {
+      file,
+      status: "ok",
+      data: extraction.data,
+      checks,
+      warnings: encodingWarnings(encoding),
+      provenance: {
+        pageCount: ocr.pageCount,
+        textLayer: ocr.textLayer,
+        ocrModel: ocr.model,
+        extractModel: extraction.model,
+        extractAttempts: extraction.attempts,
+      },
+      durationMs: elapsed(),
+    };
   } catch (error) {
     const reason: FailureReason = error instanceof AuthError ? "auth" : "unexpected";
     return failure(file, stage, reason, errorMessage(error), elapsed());
@@ -81,6 +106,27 @@ export async function processFile(filePath: string, deps: PipelineDeps): Promise
 }
 
 // ---------- Helpers ----------
+
+function encodingWarnings({ repairedCount, damagedCount }: EncodingCheck): DocumentWarning[] {
+  const warnings: DocumentWarning[] = [];
+  if (repairedCount > 0) {
+    warnings.push({
+      code: "encoding_repaired",
+      message:
+        `The document text had ${repairedCount} broken character(s) (e.g. "Ã©" instead of "é"), ` +
+        "repaired automatically before extraction. Check names and descriptions against the PDF.",
+    });
+  }
+  if (damagedCount > 0) {
+    warnings.push({
+      code: "encoding_damaged",
+      message:
+        `The document text has ${damagedCount} broken character(s) that could not be repaired. ` +
+        "Values containing them may be missing or wrong: check them against the PDF.",
+    });
+  }
+  return warnings;
+}
 
 function buildOutput(results: FileResult[]): RunOutput {
   const ok = results.filter((r) => r.status === "ok");

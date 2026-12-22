@@ -22,7 +22,14 @@ const validInvoice = {
   lineItems: [{ description: ok("Joint hydraulique"), quantity: ok("2"), unitPrice: ok("617,28 €") }],
 };
 
-const ocr: OcrResult = { status: "ok", file: "facture.pdf", markdown: "# FACTURE F-2024-001", pageCount: 1 };
+const ocr: OcrResult = {
+  status: "ok",
+  file: "facture.pdf",
+  markdown: "# FACTURE F-2024-001",
+  pageCount: 1,
+  model: "mistral-ocr-latest",
+  textLayer: "ok",
+};
 
 // ---------- Fake Mistral client ----------
 
@@ -71,7 +78,7 @@ describe("extractInvoice", () => {
     const { options, complete } = fakeOptions(json(validInvoice));
     const result = await extractInvoice(ocr, options);
 
-    expect(result).toMatchObject({ status: "ok", attempts: 1 });
+    expect(result).toMatchObject({ status: "ok", attempts: 1, model: "mistral-medium-latest" });
     if (result.status !== "ok") return;
     expect(result.data.totalHT).toEqual({ raw: "1 234,56 €", value: "1234.56", reason: null });
     expect(result.data.lineItems[0]?.unitPrice.value).toBe("617.28");

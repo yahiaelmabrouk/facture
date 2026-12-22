@@ -4,16 +4,23 @@ import { Mistral } from "@mistralai/mistralai";
 import type { RequestOptions } from "@mistralai/mistralai/lib/sdks.js";
 import type { OCRRequest, OCRResponse } from "@mistralai/mistralai/models/components";
 import { MistralError } from "@mistralai/mistralai/models/errors";
-import { getDocument, InvalidPDFException, PasswordException } from "pdfjs-dist/legacy/build/pdf.mjs";
+import {
+  getDocument,
+  InvalidPDFException,
+  PasswordException,
+  type PDFDocumentProxy,
+} from "pdfjs-dist/legacy/build/pdf.mjs";
 import { mapWithConcurrency } from "./concurrency";
+import { looksGarbled } from "./encoding";
 import { AuthError, DEFAULT_RETRY, withRetry, type RetryOptions } from "./retry";
+import type { TextLayer } from "./schema";
 
 export const OCR_MODEL = "mistral-ocr-latest";
 
 export type OcrFailureReason = "unreadable" | "protected" | "empty" | "too_large" | "api_error";
 
 export type OcrResult =
-  | { status: "ok"; file: string; markdown: string; pageCount: number }
+  | { status: "ok"; file: string; markdown: string; pageCount: number; model: string; textLayer: TextLayer }
   | { status: "failed"; file: string; reason: OcrFailureReason; message: string };
 
 // The only part of the Mistral client we use. A real `Mistral` fits; tests pass a fake.
@@ -96,6 +103,7 @@ async function processFile(filePath: string, file: string, options: OcrOptions):
   }
 
   const check = await inspectPdf(bytes);
+  let textLayer: TextLayer = "unknown";
   switch (check.kind) {
     case "protected":
       return failed(file, "protected", "The PDF is password-protected.");
@@ -110,14 +118,16 @@ async function processFile(filePath: string, file: string, options: OcrOptions):
       if (check.pageCount > options.maxPages) {
         return failed(file, "too_large", `The PDF has ${check.pageCount} pages; the limit is ${options.maxPages}.`);
       }
+      textLayer = check.textLayer;
+      if (textLayer === "garbled") console.warn(`[ocr] ${file}: the PDF's own text layer has broken characters`);
   }
 
   // 2. OCR call. A scanned PDF with no text layer is fine: OCR reads the page images.
-  return callOcr(bytes, file, options);
+  return callOcr(bytes, file, textLayer, options);
 }
 
 type PdfCheck =
-  | { kind: "ok"; pageCount: number }
+  | { kind: "ok"; pageCount: number; textLayer: TextLayer }
   | { kind: "protected" }
   | { kind: "corrupted"; message: string }
   | { kind: "unknown"; message: string };
@@ -128,7 +138,7 @@ async function inspectPdf(bytes: Buffer): Promise<PdfCheck> {
   const task = getDocument({ data: new Uint8Array(bytes), verbosity: 0 });
   try {
     const doc = await task.promise;
-    return { kind: "ok", pageCount: doc.numPages };
+    return { kind: "ok", pageCount: doc.numPages, textLayer: await checkTextLayer(doc) };
   } catch (error) {
     if (error instanceof PasswordException) return { kind: "protected" };
     if (error instanceof InvalidPDFException) return { kind: "corrupted", message: error.message };
@@ -138,7 +148,23 @@ async function inspectPdf(bytes: Buffer): Promise<PdfCheck> {
   }
 }
 
-async function callOcr(bytes: Buffer, file: string, options: OcrOptions): Promise<OcrResult> {
+// The PDF's own text (first pages only: enough to spot a broken encoding, and cheap).
+// Only informative: extraction always uses the OCR output.
+async function checkTextLayer(doc: PDFDocumentProxy, maxPages = 3): Promise<TextLayer> {
+  try {
+    let text = "";
+    for (let n = 1; n <= Math.min(doc.numPages, maxPages); n++) {
+      const content = await (await doc.getPage(n)).getTextContent();
+      text += content.items.map((item) => ("str" in item ? item.str : "")).join(" ");
+    }
+    if (text.trim() === "") return "none";
+    return looksGarbled(text) ? "garbled" : "ok";
+  } catch {
+    return "unknown";
+  }
+}
+
+async function callOcr(bytes: Buffer, file: string, textLayer: TextLayer, options: OcrOptions): Promise<OcrResult> {
   const request: OCRRequest = {
     model: OCR_MODEL,
     document: { type: "document_url", documentUrl: `data:application/pdf;base64,${bytes.toString("base64")}` },
@@ -158,7 +184,7 @@ async function callOcr(bytes: Buffer, file: string, options: OcrOptions): Promis
   const pages = [...response.pages].sort((a, b) => a.index - b.index);
   const markdown = pages.map((page) => page.markdown).join("\n\n");
   if (!hasRealText(markdown)) return failed(file, "empty", "OCR found no text in the document.");
-  return { status: "ok", file, markdown, pageCount: pages.length };
+  return { status: "ok", file, markdown, pageCount: pages.length, model: OCR_MODEL, textLayer };
 }
 
 // Turns an error that survived the retries into a result (or a run-stopping error).

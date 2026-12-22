@@ -21,6 +21,9 @@ beforeAll(async () => {
   await writeFile(path("not-a-pdf.pdf"), "Just a text file renamed to .pdf");
   await writeFile(path("corrupted.pdf"), "%PDF-1.4\n\u0000\u0001 garbage, no objects, no xref");
   await writeFile(path("protected.pdf"), makePdf({ encrypted: true }));
+  await writeFile(path("clean-text.pdf"), makePdf({ text: "Facture n° 42 - Date d'émission : 28 mai 2026" }));
+  // Like invoice 4: UTF-8 text written as if it were Latin-1.
+  await writeFile(path("garbled-text.pdf"), makePdf({ text: "Facture nÂ° 42 - Date d'Ã©mission : 28 mai 2026" }));
 });
 
 afterAll(() => rm(dir, { recursive: true, force: true }));
@@ -66,6 +69,18 @@ const textPage = ocrResponse([{ index: 0, markdown: "Facture n° 42" }]);
 // ---------- Tests ----------
 
 describe("ocrPdf", () => {
+  it.each([
+    ["one-page.pdf", "none"],
+    ["clean-text.pdf", "ok"],
+    ["garbled-text.pdf", "garbled"],
+  ])("reports the PDF's own text layer of %s as %s, and still uses OCR", async (file, textLayer) => {
+    const { options, process } = fakeOptions(textPage);
+    const result = await ocrPdf(path(file), options);
+
+    expect(result).toMatchObject({ status: "ok", textLayer, markdown: "Facture n° 42" });
+    expect(process).toHaveBeenCalledTimes(1);
+  });
+
   it("joins pages in index order, even when the API returns them out of order", async () => {
     const { options, process } = fakeOptions(
       ocrResponse([
@@ -75,7 +90,14 @@ describe("ocrPdf", () => {
     );
     const result = await ocrPdf(path("two-pages.pdf"), options);
 
-    expect(result).toEqual({ status: "ok", file: "two-pages.pdf", markdown: "Page one\n\nPage two", pageCount: 2 });
+    expect(result).toEqual({
+      status: "ok",
+      file: "two-pages.pdf",
+      markdown: "Page one\n\nPage two",
+      pageCount: 2,
+      model: "mistral-ocr-latest",
+      textLayer: "none", // these test pages have no text
+    });
     const request = process.mock.calls[0]?.[0];
     expect(request?.model).toBe("mistral-ocr-latest");
     expect(request?.includeImageBase64).toBe(false);

@@ -91,6 +91,14 @@
           "message": "The VAT rate matches 20%."
         }
       ],
+      "warnings": [],
+      "provenance": {
+        "pageCount": 1,
+        "textLayer": "ok",
+        "ocrModel": "mistral-ocr-latest",
+        "extractModel": "mistral-medium-latest",
+        "extractAttempts": 1
+      },
       "durationMs": 4210
     },
     {
@@ -155,6 +163,14 @@
         ]
       },
       "checks": [],
+      "warnings": [],
+      "provenance": {
+        "pageCount": 1,
+        "textLayer": "none",
+        "ocrModel": "mistral-ocr-latest",
+        "extractModel": "mistral-medium-latest",
+        "extractAttempts": 2
+      },
       "durationMs": 6120
     },
     {
@@ -241,6 +257,19 @@
           "message": "The implied VAT rate is 19.05%, between the standard rates: the invoice may mix several VAT rates."
         }
       ],
+      "warnings": [
+        {
+          "code": "encoding_repaired",
+          "message": "The document text had 6 broken character(s) (e.g. \"Ã©\" instead of \"é\"), repaired automatically before extraction. Check names and descriptions against the PDF."
+        }
+      ],
+      "provenance": {
+        "pageCount": 2,
+        "textLayer": "garbled",
+        "ocrModel": "mistral-ocr-latest",
+        "extractModel": "mistral-medium-latest",
+        "extractAttempts": 1
+      },
       "durationMs": 3980
     },
     {
@@ -311,6 +340,14 @@
           "message": "HT and TTC are equal: the invoice may be VAT-exempt."
         }
       ],
+      "warnings": [],
+      "provenance": {
+        "pageCount": 1,
+        "textLayer": "ok",
+        "ocrModel": "mistral-ocr-latest",
+        "extractModel": "mistral-medium-latest",
+        "extractAttempts": 1
+      },
       "durationMs": 3540
     },
     {

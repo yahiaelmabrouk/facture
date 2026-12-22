@@ -32,17 +32,21 @@ const files = (...names: string[]) => names.map((name) => join("/invoices", name
 
 // Fake steps: OCR always succeeds, extraction returns a consistent invoice.
 type OcrOk = Extract<OcrResult, { status: "ok" }>;
-const okOcr = async (filePath: string): Promise<OcrResult> => ({
+type ExtractOk = Extract<ExtractResult, { status: "ok" }>;
+const okOcr = async (filePath: string): Promise<OcrOk> => ({
   status: "ok",
   file: basename(filePath),
   markdown: "# FACTURE",
   pageCount: 1,
+  model: "mistral-ocr-latest",
+  textLayer: "ok",
 });
-const okExtract = async (ocr: OcrOk): Promise<ExtractResult> => ({
+const okExtract = async (ocr: OcrOk): Promise<ExtractOk> => ({
   status: "ok",
   file: ocr.file,
   data: extractedInvoice(),
   attempts: 1,
+  model: "mistral-medium-latest",
 });
 
 function deps(overrides: Partial<PipelineDeps> = {}): PipelineDeps {
@@ -103,7 +107,7 @@ describe("runPipeline", () => {
   it("writes one entry per file, in input order, with a summary", async () => {
     const failingChecks = extractedInvoice({ totalTTC: amount("1400.00") }); // wrong VAT
     const extract = vi.fn(async (ocr: OcrOk): Promise<ExtractResult> =>
-      ocr.file === "b.pdf" ? { status: "ok", file: ocr.file, data: failingChecks, attempts: 1 } : okExtract(ocr),
+      ocr.file === "b.pdf" ? { ...(await okExtract(ocr)), data: failingChecks } : okExtract(ocr),
     );
     const { output, abortReason } = await run(files("a.pdf", "b.pdf", "c.pdf"), deps({ extract }));
 
@@ -139,6 +143,51 @@ describe("runPipeline", () => {
       "ok",
     ]);
     expect(output.summary).toMatchObject({ total: 4, ok: 2, failed: 2 });
+  });
+
+  it("records where the data comes from", async () => {
+    const extract = vi.fn(async (ocr: OcrOk): Promise<ExtractResult> => ({ ...(await okExtract(ocr)), attempts: 2 }));
+    const { output } = await run(files("a.pdf"), deps({ extract }));
+
+    expect(output.results[0]).toMatchObject({
+      status: "ok",
+      warnings: [],
+      provenance: {
+        pageCount: 1,
+        textLayer: "ok",
+        ocrModel: "mistral-ocr-latest",
+        extractModel: "mistral-medium-latest",
+        extractAttempts: 2,
+      },
+    });
+  });
+
+  it("repairs broken characters before extraction, and warns", async () => {
+    const ocr = vi.fn(async (filePath: string): Promise<OcrResult> => ({
+      ...(await okOcr(filePath)),
+      markdown: "Date d'Ã©mission · P.U. 187,40 â‚¬",
+      textLayer: "garbled",
+    }));
+    const pipelineDeps = deps({ ocr });
+    const { output } = await run(files("hydrofluid.pdf"), pipelineDeps);
+
+    expect(pipelineDeps.extract).toHaveBeenCalledWith(
+      expect.objectContaining({ markdown: "Date d'émission · P.U. 187,40 €" }),
+    );
+    const result = output.results[0];
+    expect(result?.status === "ok" && result.warnings.map((w) => w.code)).toEqual(["encoding_repaired"]);
+    expect(result?.status === "ok" && result.provenance.textLayer).toBe("garbled");
+  });
+
+  it("warns when broken characters cannot be repaired", async () => {
+    const ocr = vi.fn(async (filePath: string): Promise<OcrResult> => ({
+      ...(await okOcr(filePath)),
+      markdown: "Total 562,20 â■¬",
+    }));
+    const { output } = await run(files("a.pdf"), deps({ ocr }));
+
+    const result = output.results[0];
+    expect(result?.status === "ok" && result.warnings.map((w) => w.code)).toEqual(["encoding_damaged"]);
   });
 
   it("carries an OCR failure without calling extraction", async () => {

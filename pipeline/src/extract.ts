@@ -15,7 +15,7 @@ import { RawInvoiceSchema, type AmountField, type ExtractedInvoice, type RawFiel
 export const EXTRACT_MODEL = "mistral-medium-latest";
 
 export type ExtractResult =
-  | { status: "ok"; file: string; data: ExtractedInvoice; attempts: 1 | 2 }
+  | { status: "ok"; file: string; data: ExtractedInvoice; attempts: 1 | 2; model: string }
   | {
       status: "failed";
       file: string;
@@ -103,7 +103,7 @@ async function extractFromMarkdown(file: string, markdown: string, options: Extr
 
   const first = await attempt(messages, options);
   if (first.kind === "api_error") return failed(file, "api_error", [first.message]);
-  if (first.kind === "valid") return { status: "ok", file, data: parseAmounts(first.data), attempts: 1 };
+  if (first.kind === "valid") return ok(file, first.data, 1, options);
 
   const retryMessages: Messages = [
     ...messages,
@@ -112,7 +112,7 @@ async function extractFromMarkdown(file: string, markdown: string, options: Extr
   ];
   const second = await attempt(retryMessages, options);
   if (second.kind === "api_error") return failed(file, "api_error", [second.message]);
-  if (second.kind === "valid") return { status: "ok", file, data: parseAmounts(second.data), attempts: 2 };
+  if (second.kind === "valid") return ok(file, second.data, 2, options);
   return failed(file, "validation", second.errors);
 }
 
@@ -217,6 +217,10 @@ function correctionMessage(errors: string[]): string {
 
 function resolveOptions(overrides: Partial<ExtractOptions>): ExtractOptions {
   return { ...DEFAULT_EXTRACT_OPTIONS, ...overrides, client: overrides.client ?? createMistralClient() };
+}
+
+function ok(file: string, raw: RawInvoice, attempts: 1 | 2, options: ExtractOptions): ExtractResult {
+  return { status: "ok", file, data: parseAmounts(raw), attempts, model: options.model };
 }
 
 function failed(file: string, reason: "api_error" | "validation", errors: string[]): ExtractResult {
