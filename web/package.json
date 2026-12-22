@@ -1,6 +1,9 @@
 {
   "name": "invoice-review",
   "private": true,
+  "engines": {
+    "node": ">=22.12"
+  },
   "type": "module",
   "scripts": {
     "results": "node scripts/copy-results.mjs",

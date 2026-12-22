@@ -7,3 +7,7 @@ Pre*envoyer/
 # Web app: local copy of the pipeline output, and the build
 web/public/results.json
 web/dist/
+
+# Invoices to process: the folder is committed empty, its PDFs never are
+invoices/*
+!invoices/.gitkeep

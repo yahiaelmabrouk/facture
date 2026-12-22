@@ -1,6 +1,9 @@
 {
   "name": "invoice-pipeline",
   "private": true,
+  "engines": {
+    "node": ">=22.12"
+  },
   "type": "module",
   "scripts": {
     "pipeline": "tsx src/run.ts",
