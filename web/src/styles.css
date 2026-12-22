@@ -516,3 +516,10 @@ td.num .value-uncertain {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* ---------- Source line (traceability) ---------- */
+.provenance {
+  margin: 0 0 1rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}

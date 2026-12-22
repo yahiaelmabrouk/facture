@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from "react";
-import type { FileResult } from "@shared/schema";
-import { FIELD_LABELS, REASON_LABELS, STAGE_LABELS } from "../lib/labels";
+import type { FileResult, Provenance } from "@shared/schema";
+import { FIELD_LABELS, REASON_LABELS, STAGE_LABELS, TEXT_LAYER_LABELS } from "../lib/labels";
 import { badgeOf } from "../lib/status";
 import { ChecksPanel } from "./ChecksPanel";
 import { FieldValue } from "./FieldValue";
@@ -24,7 +24,8 @@ export function InvoiceDetail({ result, currency }: { result: FileResult; curren
         <FailureDetails error={result.error} />
       ) : (
         <>
-          <WarningsBanner data={result.data} checks={result.checks} />
+          <SourceLine provenance={result.provenance} />
+          <WarningsBanner data={result.data} checks={result.checks} warnings={result.warnings} />
 
           <section className="section" aria-label="Invoice fields">
             <dl className="fields">
@@ -61,6 +62,21 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
       <dd>{children}</dd>
     </div>
   );
+}
+
+// Traceability: how this file was read. The model names are for whoever checks a disputed value.
+function SourceLine({ provenance }: { provenance: Provenance }) {
+  const howRead = TEXT_LAYER_LABELS[provenance.textLayer];
+  const parts = [
+    plural(provenance.pageCount, "page"),
+    ...(howRead ? [howRead] : []),
+    `read by ${provenance.ocrModel}, extracted by ${provenance.extractModel}`,
+  ];
+  return <p className="provenance">{parts.join(" · ")}</p>;
+}
+
+function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
 // A failed invoice has no data: show where and why it failed, not empty fields.

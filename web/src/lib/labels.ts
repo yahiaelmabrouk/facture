@@ -1,4 +1,4 @@
-import type { CheckName, FailureReason, FailureStage } from "@shared/schema";
+import type { CheckName, DocumentWarningCode, FailureReason, FailureStage, TextLayer } from "@shared/schema";
 
 // Plain-language labels for an accountant. Keyed by the pipeline's enums, so a new
 // check or failure reason fails the type-check until it gets a label here.
@@ -21,6 +21,19 @@ export const CHECK_LABELS: Record<CheckName, string> = {
   line_items_sum: "Line items add up to the total HT",
   ht_lte_ttc: "Total HT is not above total TTC",
   vat_rate_plausible: "VAT rate is a standard rate",
+};
+
+export const WARNING_LABELS: Record<DocumentWarningCode, string> = {
+  encoding_repaired: "Broken characters repaired",
+  encoding_damaged: "Broken characters not repaired",
+};
+
+// How the document was read, for the source line. null: nothing worth saying.
+export const TEXT_LAYER_LABELS: Record<TextLayer, string | null> = {
+  none: "scanned document, read from the page images",
+  ok: null,
+  garbled: "the PDF's hidden text is corrupted, read from the page images",
+  unknown: null,
 };
 
 export const STAGE_LABELS: Record<FailureStage, string> = {

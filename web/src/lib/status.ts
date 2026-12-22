@@ -37,7 +37,7 @@ export function missingFields(data: ExtractedInvoice): MissingField[] {
 export function badgeOf(result: FileResult): Badge {
   if (result.status === "failed") return "failed";
   const hasFailedCheck = result.checks.some((check) => !check.passed);
-  if (hasFailedCheck || missingFields(result.data).length > 0) return "needs_review";
+  if (hasFailedCheck || result.warnings.length > 0 || missingFields(result.data).length > 0) return "needs_review";
   return "ok";
 }
 

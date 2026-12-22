@@ -1,7 +1,7 @@
 import { RunOutputSchema } from "@shared/schema";
 import { describe, expect, it } from "vitest";
 import sample from "../../public/results.sample.json";
-import { amount, check, failedResult, invoice, okResult } from "../testing/fixtures";
+import { amount, check, failedResult, invoice, okResult, repairedWarning } from "../testing/fixtures";
 import { badgeOf, sortResults } from "./status";
 
 const missing = { value: null, reason: "Illegible" };
@@ -27,6 +27,11 @@ describe("badgeOf", () => {
 
   it("is Needs review with a failed check, even when every field is present", () => {
     expect(badgeOf(okResult("a.pdf", invoice(), [check("line_items_sum", true), check("vat_rate_plausible", false)]))).toBe(
+      "needs_review",
+    );
+  });
+  it("is Needs review with a document warning, even when fields and checks are fine", () => {
+    expect(badgeOf(okResult("a.pdf", invoice(), [check("line_items_sum", true)], [repairedWarning]))).toBe(
       "needs_review",
     );
   });
