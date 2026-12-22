@@ -1,0 +1,5 @@
+.env
+node_modules/
+out/
+# Brief and sample invoices (folder name has special characters, hence the glob)
+Pre*envoyer/
