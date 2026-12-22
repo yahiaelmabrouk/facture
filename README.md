@@ -3,7 +3,7 @@
 Reads supplier invoices (PDF) and turns them into structured, checked JSON:
 
 ```
-PDF → Mistral OCR → Mistral LLM (strict JSON schema) → Zod validation → amount parsing → business checks → out/results.json
+PDF → Mistral OCR → encoding repair → Mistral LLM (strict JSON schema) → Zod validation → amount parsing → business checks → out/results.json
 ```
 
 Guiding rule: **an empty field is better than a wrong value.** When a value is missing, unreadable or
@@ -11,7 +11,7 @@ ambiguous, it is `null` with a reason, never guessed.
 
 ## Setup (under 5 minutes)
 
-Requirements: Node.js 20.11+ and a Mistral API key ([console.mistral.ai](https://console.mistral.ai), an
+Requirements: Node.js 22.12+ and a Mistral API key ([console.mistral.ai](https://console.mistral.ai), an
 activated plan such as the free "Experiment" tier).
 
 ```bash
@@ -24,6 +24,9 @@ The key is only read from the environment (or `.env`, which is git-ignored). It 
 the output.
 
 ## Usage
+
+Put the PDFs to process in `invoices/` at the repo root. The folder is committed empty; the PDFs in it are
+git-ignored, so invoices are never pushed.
 
 ```bash
 cd pipeline
@@ -43,7 +46,8 @@ missing folder, no PDFs) or stopped early because the API key was refused.
 ## Review UI (`web/`)
 
 A read-only page for the accountant: invoice list on the left (Failed, Needs review, OK), detail on the right.
-Missing fields, unparsed amounts and failed checks are shown in the page as text, not only by colour.
+Missing fields, unparsed amounts, failed checks and document warnings are shown in the page as text, not only by
+colour. Under each invoice title, a source line says how it was read (pages, scan or corrupted text, models).
 
 ```bash
 cd web
@@ -79,6 +83,14 @@ npm run build        # type-check + production build in web/dist/
         // invoiceNumber, totalTTC...
       },
       "checks": [{ "name": "vat_rate_plausible", "passed": true, "expected": "20%, 10% or 5.5%", "actual": "20.00%", "message": "..." }],
+      "warnings": [{ "code": "encoding_repaired", "message": "The document text had 12 broken character(s)..." }],
+      "provenance": {
+        "pageCount": 1,
+        "textLayer": "garbled",             // the PDF's own text: none (scan), ok, garbled or unknown
+        "ocrModel": "mistral-ocr-latest",
+        "extractModel": "mistral-medium-latest",
+        "extractAttempts": 1                // 2 = the first LLM output was invalid
+      },
       "durationMs": 4210
     },
     { "file": "scan.pdf", "status": "failed", "error": { "stage": "ocr", "reason": "protected", "message": "..." }, "checks": [], "durationMs": 12 }
@@ -88,18 +100,20 @@ npm run build        # type-check + production build in web/dist/
 
 - One entry per input PDF, in input order. The full schema is `RunOutputSchema` in `pipeline/src/schema.ts`.
 - Amounts keep what was printed (`raw`) and a normalized decimal string (`value`).
-- A failed check is a warning for human review: the invoice stays `ok` and its values are not changed.
+- A failed check or a document warning is for human review: the invoice stays `ok` and its values are not
+  changed. The UI shows it as **Needs review**.
 - The file is written to a temp file, then renamed, so it is never left half-written.
 
 ## How it works
 
 | File | Role |
 |---|---|
-| `ocr.ts` | Local checks first (empty, not a PDF, corrupted, password-protected, too large), then Mistral OCR. |
+| `ocr.ts` | Local checks first (empty, not a PDF, corrupted, password-protected, too large, garbled text layer), then Mistral OCR. |
+| `encoding.ts` | Repairs mojibake in the OCR text (`"Ã©"` → `"é"`, `"â‚¬"` → `"€"`) and counts what it cannot repair. Clean text is returned unchanged. |
 | `extract.ts` | Mistral chat with a strict JSON schema derived from the Zod schema, temperature 0. Invalid output (bad JSON, schema error, cut off) gets **one** correction retry with the errors. |
 | `parseAmount.ts` | Our own amount parser (`"1 234,56 €"` → `"1234.56"`). Refuses ambiguous formats like `"1,234"` unless another amount on the invoice proves the decimal separator. |
 | `checks.ts` | Exact decimal checks (decimal.js): lines sum vs HT, HT ≤ TTC, plausible VAT rate. A check with a null input is left out. |
-| `pipeline.ts` | Runs each file (OCR → extract → checks) in its own try/catch, with a concurrency limit (p-limit). |
+| `pipeline.ts` | Runs each file (OCR → encoding repair → extract → checks) in its own try/catch, with a concurrency limit (p-limit). Adds warnings and provenance. |
 | `retry.ts` | One retry helper around each API call: 429, 5xx, timeouts and network errors, 3 retries, exponential backoff with jitter, `Retry-After` respected. SDK retries are off. A 401/403 stops new files from starting. |
 | `run.ts`, `config.ts` | CLI: arguments, `.env`, output file, final table. |
 
@@ -110,6 +124,11 @@ npm run build        # type-check + production build in web/dist/
 - **Every field is `{ value, reason }`.** Zod enforces that a null value has a reason and a value has none.
 - **Null is never 0.** A check whose input is null is skipped, not computed with a fake value.
 - **Retries per API call, not per file**, so a rate limit during extraction doesn't pay for OCR again.
+- **Broken encoding is repaired, never hidden.** One sample invoice has a hidden text layer in mojibake (UTF-8
+  read as Windows-1252) over a clean page image. We never extract from that layer: OCR reads the document, and
+  the layer is only checked to say it is corrupted. If mojibake still reaches the OCR text, it is reversed
+  before the LLM sees it (otherwise every amount like `187,40 â‚¬` is unparseable), and the invoice gets a
+  warning so a person compares names and descriptions with the PDF.
 
 ## Known limits
 
@@ -121,6 +140,10 @@ npm run build        # type-check + production build in web/dist/
 - **Ambiguous amounts** such as `"1,234"` are left `null` unless another amount proves the separator.
 - **OCR quality:** a degraded scan can still be misread by the OCR in ways the checks don't catch (e.g. a wrong
   supplier name). There is no confidence score per field.
+- **Encoding repair** only reverses UTF-8 read as Windows-1252 / Latin-1, the most common case. A byte lost
+  on the way (e.g. drawn as a box, as in invoice 4's text layer) can't be restored: it is reported as
+  `encoding_damaged`, and an amount containing it stays `null`. Only the first 3 pages of the text layer are
+  checked.
 - **"Document rejected" detection** for API 400/422 errors relies on keywords in the error message.
 - **Billing errors (HTTP 402)** are reported per invoice and don't stop the run.
 - Not tested yet against the live API on the sample invoices.
